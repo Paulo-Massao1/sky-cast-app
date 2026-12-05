@@ -1,8 +1,16 @@
-import { StyleSheet, Text, View } from 'react-native';
-
+import { StyleSheet, Text, View, Button } from 'react-native';
+import { supabase } from '@/lib/supabase';
 import { colors } from '@/shared/theme/colors';
 
 export default function HomeScreen() {
+
+  const handleSignOut = async () => {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      console.log("Sign out error:", error.message);
+    }
+  };
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
@@ -11,6 +19,7 @@ export default function HomeScreen() {
         <Text style={styles.subtitle}>
           Search for a city to see current conditions and the five-day forecast.
         </Text>
+        <Button title={"GET OUT OF HERE"} onPress={handleSignOut}></Button>
       </View>
     </View>
   );
