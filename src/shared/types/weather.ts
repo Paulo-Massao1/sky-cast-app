@@ -14,9 +14,6 @@ export type CurrentWeather = {
   humidityPercent: number;
   temperatureCelsius: number;
   windSpeedMetresPerSecond: number;
-  feelsLikeCelsius?: number;
-  pressureHpa?: number;
-  precipMm?: number;
 };
 
 export type DailyForecast = {
@@ -24,28 +21,4 @@ export type DailyForecast = {
   condition: WeatherCondition;
   highCelsius: number;
   lowCelsius: number;
-  precipChancePercent?: number;
-};
-
-export type HourlyForecast = {
-  time: string;
-  condition: WeatherCondition;
-  temperatureCelsius: number;
-  precipChancePercent: number;
-  isNow?: boolean;
-};
-
-export type SavedCity = {
-  id: string;
-  name: string;
-  region: string;
-  coordinates: Coordinates;
-};
-
-export type WeatherReport = {
-  city: SavedCity;
-  updatedAt: string;
-  current: CurrentWeather;
-  hourly: HourlyForecast[];
-  daily: DailyForecast[];
 };
