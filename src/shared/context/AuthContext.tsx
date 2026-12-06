@@ -1,6 +1,7 @@
 import type { Session, User } from '@supabase/supabase-js';
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -56,19 +57,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const continueAsGuest = () => {
+  const continueAsGuest = useCallback(() => {
     setSession(null);
     setGuest(true);
-  };
+  }, []);
 
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
+    if (guest) {
+      setGuest(false);
+      return;
+    }
+
     const { error } = await supabase.auth.signOut();
 
     if (error) throw error;
 
     setSession(null);
     setGuest(false);
-  };
+  }, [guest]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -79,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       continueAsGuest,
       signOut,
     }),
-    [guest, loading, session]
+    [continueAsGuest, guest, loading, session, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
