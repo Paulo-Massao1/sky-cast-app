@@ -1,38 +1,97 @@
-/*
- * Author: Noah Stelmack
- * Date: December 5, 2026
- * Time Spent Creating: This was actually really easy lol
- * Description: Provides the tab layout and nav for all screens outside of auth. 
- *              The user can only access these once they have logged in or continued as a guest.
- */
+import { View, Text } from 'react-native';
+import { Tabs } from 'expo-router';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { colors } from '../../shared/theme/colors';
 
-import { Ionicons } from "@expo/vector-icons";
-import { Tabs } from "expo-router";
-import { colors } from "@/shared/theme/colors";
+const sectionTitles: Record<string, string> = {
+  index: 'Weather',
+  search: 'Search',
+  settings: 'Settings',
+  profile: 'Profile',
+};
 
-const TabLayout = () => {
+export default function TabsLayout() {
   return (
     <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        headerShown: false,
-      }}
+      screenOptions={({ route }) => ({
+        sceneStyle: { backgroundColor: '#6BBCE8' },
+        headerStyle: { backgroundColor: '#2D3748' },
+        headerShadowVisible: false,
+        headerTitle: () => (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <MaterialCommunityIcons
+              name="weather-partly-cloudy"
+              size={24}
+              color={colors.accentSun}
+            />
+            <Text
+              style={{
+                fontFamily: 'SpaceGrotesk_700Bold',
+                fontSize: 19,
+                color: colors.textCloud,
+              }}
+            >
+              SkyCast
+            </Text>
+            <Text style={{ color: 'rgba(241, 245, 249, 0.3)', fontSize: 18 }}>
+              |
+            </Text>
+            <Text
+              style={{
+                fontFamily: 'PlusJakartaSans_500Medium',
+                fontSize: 15,
+                color: colors.textMist,
+              }}
+            >
+              {sectionTitles[route.name] ?? 'Weather'}
+            </Text>
+          </View>
+        ),
+        tabBarStyle: {
+          backgroundColor: '#2D3748',
+          borderTopWidth: 1,
+          borderTopColor: 'rgba(255, 255, 255, 0.08)',
+          height: 64,
+          paddingBottom: 8,
+          paddingTop: 8,
+        },
+        tabBarActiveTintColor: colors.accentSun,
+        tabBarInactiveTintColor: colors.textMist,
+        tabBarLabelStyle: {
+          fontFamily: 'SpaceGrotesk_600SemiBold',
+          fontSize: 10,
+          letterSpacing: 0.8,
+          textTransform: 'uppercase',
+        },
+      })}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: "Weather Dashboard",
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? "checkbox" : "checkbox-outline"}
-              size={size}
-            />
+          title: 'Weather',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="sunny-outline" size={size} color={color as string} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="search"
+        options={{
+          title: 'Search',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="search-outline" size={size} color={color as string} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: 'Settings',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="options-outline" size={size} color={color as string} />
           ),
         }}
       />
     </Tabs>
   );
-};
-
-export default TabLayout;
+}

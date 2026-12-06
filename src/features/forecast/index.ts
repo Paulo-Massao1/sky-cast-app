@@ -1,2 +1,3 @@
-// Public exports for the forecast feature belong here.
-export {};
+export { default as FiveDayForecastCard, useFiveDayForecast } from './fiveDayForecast';
+export { fetchForecastData } from './forecastApi';
+export type { ForecastResult } from './forecastApi';

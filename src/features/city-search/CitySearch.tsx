@@ -1,151 +1,211 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
-  Text,
   TextInput,
-  TouchableOpacity,
-  FlatList,
-  ActivityIndicator,
+  Pressable,
   StyleSheet,
+  ActivityIndicator,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import { searchCities } from './citySearchApi';
 import type { City } from './types';
-import type { Coordinates } from '../../shared/types/weather';
+import { SearchResultsList } from './SearchResultsList';
+import { fetchCurrentWeather } from '@/features/current-weather/currentWeatherApi';
+import { fetchForecastData } from '@/features/forecast/forecastApi';
+import { colors } from '@/shared/theme/colors';
+import { radii } from '@/shared/theme/typography';
+import type { Coordinates, SavedCity } from '@/shared/types/weather';
+import type { CitySearchPreview } from '@/shared/services/weatherHelpers';
 
 interface CitySearchProps {
   onCitySelect: (coordinates: Coordinates) => void;
+  pinnedCities?: CitySearchPreview[];
+  onTogglePin?: (city: CitySearchPreview) => void;
+  unit?: 'C' | 'F';
+  externalQuery?: string;
+  onQueryChange?: (text: string) => void;
 }
 
 export default function CitySearch({
   onCitySelect,
+  pinnedCities = [],
+  onTogglePin = () => {},
+  unit = 'C',
+  externalQuery,
+  onQueryChange,
 }: CitySearchProps) {
-  const [query, setQuery] = useState('');
-  const [cities, setCities] = useState<City[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [internalQuery, setInternalQuery] = useState('');
+  const query = externalQuery !== undefined ? externalQuery : internalQuery;
 
-  const handleSearch = async () => {
-    if (!query.trim()) {
-      setCities([]);
-      setError('Please enter a city name.');
-      return;
-    }
+  const [results, setResults] = useState<CitySearchPreview[]>([]);
+  const [searching, setSearching] = useState(false);
 
-    setLoading(true);
-    setError('');
-    setCities([]);
+  const pinnedIds = useMemo(
+    () => new Set(pinnedCities.map((c) => c.id)),
+    [pinnedCities]
+  );
 
-    try {
-      const results = await searchCities(query.trim());
-      setCities(results);
+  const formatTemp = (celsius: number) => {
+    const val = unit === 'C' ? celsius : (celsius * 9) / 5 + 32;
+    return `${Math.round(val)}°${unit}`;
+  };
 
-      if (results.length === 0) {
-        setError('No cities found.');
-      }
-    } catch {
-      setError('Unable to search. Please try again.');
-    } finally {
-      setLoading(false);
+  const handleQueryChange = (text: string) => {
+    if (onQueryChange) onQueryChange(text);
+    setInternalQuery(text);
+
+    if (text.trim().length < 2) {
+      setResults([]);
+      setSearching(false);
+    } else {
+      setSearching(true);
     }
   };
 
-  const handleSelect = (city: City) => {
-    const coordinates: Coordinates = {
-      latitude: city.lat,
-      longitude: city.lon,
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) return;
+
+    let ignore = false;
+    const controller = new AbortController();
+
+    const timeout = setTimeout(async () => {
+      try {
+        const geoMatches: City[] = await searchCities(trimmed);
+
+        const enriched = await Promise.all(
+          geoMatches.slice(0, 4).map(async (city) => {
+            const coords: Coordinates = { latitude: city.lat, longitude: city.lon };
+            const [current, forecast] = await Promise.all([
+              fetchCurrentWeather(coords, controller.signal),
+              fetchForecastData(coords, controller.signal).catch(() => ({
+                hourly: [],
+                daily: [],
+              })),
+            ]);
+
+            const today = forecast.daily[0];
+            const localTimeText = new Date().toLocaleTimeString('en-US', {
+              hour: 'numeric',
+              minute: '2-digit',
+              hour12: true,
+            });
+
+            return {
+              id: `${city.name.toLowerCase()}-${city.lat.toFixed(2)}-${city.lon.toFixed(2)}`,
+              name: city.name,
+              region: city.country,
+              coordinates: coords,
+              countyOrState: city.state ?? city.country,
+              localTimeText: `Local time ${localTimeText}`,
+              tempCelsius: current.temperatureCelsius,
+              feelsLikeCelsius: current.temperatureCelsius,
+              highCelsius: today?.highCelsius ?? current.temperatureCelsius,
+              lowCelsius: today?.lowCelsius ?? current.temperatureCelsius,
+              conditionText: current.condition.description,
+              iconCode: current.condition.iconCode,
+              precipChancePercent: today?.precipChancePercent ?? 0,
+              windSpeedKmh: Math.round(current.windSpeedMetresPerSecond * 3.6),
+            } satisfies CitySearchPreview;
+          })
+        );
+
+        if (!ignore) setResults(enriched);
+      } catch (err) {
+        if (!ignore) {
+          console.error('CitySearch failed:', err);
+          setResults([]);
+        }
+      } finally {
+        if (!ignore) setSearching(false);
+      }
+    }, 350);
+
+    return () => {
+      ignore = true;
+      controller.abort();
+      clearTimeout(timeout);
     };
+  }, [query]);
 
-    setQuery(city.name);
-    setCities([]);
-    setError('');
-
-    onCitySelect(coordinates);
+  const handleSelectSavedCity = (city: SavedCity) => {
+    handleQueryChange('');
+    onCitySelect(city.coordinates);
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Search for a City</Text>
-
-      <TextInput
-        style={styles.input}
-        placeholder="Enter city name"
-        value={query}
-        onChangeText={setQuery}
-        onSubmitEditing={handleSearch}
-        returnKeyType="search"
-        autoCapitalize="words"
-      />
-
-      <TouchableOpacity
-        style={styles.button}
-        onPress={handleSearch}
-        disabled={loading}
-      >
-        <Text style={styles.buttonText}>Search</Text>
-      </TouchableOpacity>
-
-      {loading && <ActivityIndicator size="large" />}
-
-      {!!error && <Text style={styles.error}>{error}</Text>}
-
-      <FlatList
-        data={cities}
-        keyExtractor={(item) =>
-          `${item.name}-${item.lat}-${item.lon}`
-        }
-        keyboardShouldPersistTaps="handled"
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.result}
-            onPress={() => handleSelect(item)}
+    <View style={styles.wrapper}>
+      {/* Original Mock Search Bar */}
+      <View style={styles.searchBar}>
+        <Ionicons name="search" size={18} color={colors.accentSun} />
+        <TextInput
+          value={query}
+          onChangeText={handleQueryChange}
+          placeholder="Search city, province, or airport..."
+          placeholderTextColor="rgba(226, 232, 240, 0.55)"
+          accessibilityLabel="Search for a city, province, or airport"
+          style={styles.searchInput}
+        />
+        {query.length > 0 && (
+          <Pressable
+            onPress={() => handleQueryChange('')}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search text"
+            style={styles.clearBtn}
           >
-            <Text>
-              {item.name}
-              {item.state ? `, ${item.state}` : ''}
-              {`, ${item.country}`}
-            </Text>
-          </TouchableOpacity>
+            <Ionicons name="close" size={14} color={colors.accentSun} />
+          </Pressable>
         )}
-      />
+        <Ionicons name="mic-outline" size={19} color={colors.accentSun} />
+      </View>
+
+      {/* Live Search Results (Top Match + Other Locations) */}
+      {query.trim().length > 0 &&
+        (searching ? (
+          <ActivityIndicator color="#364152" style={{ marginVertical: 28 }} />
+        ) : (
+          <SearchResultsList
+            results={results}
+            pinnedIds={pinnedIds}
+            onTogglePin={onTogglePin}
+            onSelectCity={handleSelectSavedCity}
+            onClearSearch={() => handleQueryChange('')}
+            formatTemp={formatTemp}
+          />
+        ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    padding: 16,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 12,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 10,
-  },
-  button: {
-    backgroundColor: '#2563eb',
-    padding: 12,
-    borderRadius: 8,
+  wrapper: { gap: 18 },
+  searchBar: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    backgroundColor: '#3B4656',
+    borderRadius: radii.md,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    gap: 10,
   },
-  buttonText: {
-    color: '#fff',
-    fontWeight: 'bold',
+  searchInput: {
+    flex: 1,
+    color: colors.textCloud,
+    fontFamily: 'PlusJakartaSans_400Regular',
+    fontSize: 15,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    borderRadius: radii.sm,
   },
-  error: {
-    color: 'red',
-    marginBottom: 10,
-  },
-  result: {
-    padding: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#ddd',
+  clearBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: 'rgba(253, 184, 19, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
