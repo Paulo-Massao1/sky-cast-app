@@ -36,6 +36,9 @@ export const SUGGESTED_CITIES: SavedCity[] = [
 export function mapIconCodeToVector(
   iconCode: string
 ): React.ComponentProps<typeof MaterialCommunityIcons>['name'] {
+  if (!iconCode) {
+    return 'weather-cloudy';
+  }
   if (iconCode.startsWith('01')) return 'weather-sunny';
   if (iconCode.startsWith('02')) return 'weather-partly-cloudy';
   if (iconCode.startsWith('03') || iconCode.startsWith('04')) return 'weather-cloudy';
