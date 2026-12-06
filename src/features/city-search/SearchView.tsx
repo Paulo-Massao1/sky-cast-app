@@ -8,7 +8,7 @@ import type { CitySearchPreview } from '@/shared/services/weatherHelpers';
 
 interface SearchViewProps {
   pinnedCities: CitySearchPreview[];
-  onTogglePin: (city: CitySearchPreview) => void;
+  onTogglePin: (city: CitySearchPreview) => void | Promise<void>;
   onSelectCity: (city: SavedCity) => void;
   onSelectCoordinates: (coords: Coordinates) => void;
   formatTemp: (celsius: number) => string;

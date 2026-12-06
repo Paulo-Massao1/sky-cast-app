@@ -9,7 +9,7 @@ import { useRouter } from 'expo-router';
 
 import { useCurrentWeather } from '@/features/current-weather/useCurrentWeather';
 import { useFiveDayForecast } from '@/features/forecast/fiveDayForecast';
-import type { UserPreferences } from '@/features/settings/SettingsView';
+import type { UserPreferences } from '@/features/settings/types';
 import { supabase } from '@/shared/config/supabase';
 import { useAuth } from '@/shared/context/AuthContext';
 import type { CitySearchPreview } from '@/shared/services/weatherHelpers';

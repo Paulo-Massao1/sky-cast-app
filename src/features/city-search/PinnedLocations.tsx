@@ -14,7 +14,7 @@ import {
 interface PinnedLocationsProps {
   pinnedCities: CitySearchPreview[];
   unit: 'C' | 'F';
-  onTogglePin: (city: CitySearchPreview) => void;
+  onTogglePin: (city: CitySearchPreview) => void | Promise<void>;
   onSelectCity: (city: SavedCity) => void;
   onSelectSuggested: (cityName: string) => void;
   formatTemp: (celsius: number) => string;
@@ -119,18 +119,23 @@ export function PinnedLocations({
                       <Text style={styles.pinnedTempUnit}>°{unit}</Text>
                     </Text>
 
-                    <Pressable
-                      onPress={() => onTogglePin(city)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Remove ${city.name} from pinned locations`}
-                      hitSlop={10}
-                    >
-                      <Ionicons
-                        name={isEditingPins ? 'trash-outline' : 'ellipsis-horizontal'}
-                        size={18}
-                        color={isEditingPins ? colors.alertCrimson : colors.textMist}
-                      />
-                    </Pressable>
+                    {isEditingPins ? (
+                      <Pressable
+                        onPress={(event) => {
+                          event.stopPropagation();
+                          void onTogglePin(city);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove ${city.name} from pinned locations`}
+                        hitSlop={10}
+                      >
+                        <Ionicons
+                          name="trash-outline"
+                          size={18}
+                          color={colors.alertCrimson}
+                        />
+                      </Pressable>
+                    ) : null}
                   </View>
                 </View>
 
@@ -166,13 +171,6 @@ export function PinnedLocations({
               </Pressable>
             );
           })}
-
-          <View style={styles.swipeHintRow}>
-            <Ionicons name="swap-horizontal-outline" size={15} color="#1E293B" />
-            <Text style={styles.swipeHintText}>
-              Swipe left on any card to remove or reorder
-            </Text>
-          </View>
         </View>
       )}
     </>
@@ -328,17 +326,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textCloud,
     textAlign: 'right',
-  },
-  swipeHintRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 4,
-  },
-  swipeHintText: {
-    fontFamily: 'PlusJakartaSans_400Regular',
-    fontSize: 12,
-    color: '#1E293B',
   },
 });

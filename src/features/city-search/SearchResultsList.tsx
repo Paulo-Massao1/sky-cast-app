@@ -10,7 +10,7 @@ import { CitySearchPreview, mapIconCodeToVector } from '@/shared/services/weathe
 interface SearchResultsListProps {
   results: CitySearchPreview[];
   pinnedIds: Set<string>;
-  onTogglePin: (city: CitySearchPreview) => void;
+  onTogglePin: (city: CitySearchPreview) => void | Promise<void>;
   onSelectCity: (city: SavedCity) => void;
   onClearSearch: () => void;
   formatTemp: (celsius: number) => string;
@@ -129,7 +129,7 @@ export function SearchResultsList({
           </Pressable>
 
           <Pressable
-            onPress={() => onTogglePin(topMatch)}
+            onPress={() => void onTogglePin(topMatch)}
             accessibilityRole="button"
             accessibilityLabel={pinnedIds.has(topMatch.id) ? 'Unpin location' : 'Pin location'}
             style={[
@@ -187,7 +187,10 @@ export function SearchResultsList({
                 <Text style={styles.otherTempText}>{formatTemp(loc.tempCelsius)}</Text>
 
                 <Pressable
-                  onPress={() => onTogglePin(loc)}
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    void onTogglePin(loc);
+                  }}
                   accessibilityRole="button"
                   accessibilityLabel={pinned ? `Unpin ${loc.name}` : `Pin ${loc.name}`}
                   style={[

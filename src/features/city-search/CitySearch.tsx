@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
+  Text,
   TextInput,
   Pressable,
   StyleSheet,
@@ -21,7 +22,7 @@ import type { CitySearchPreview } from '@/shared/services/weatherHelpers';
 interface CitySearchProps {
   onCitySelect: (coordinates: Coordinates) => void;
   pinnedCities?: CitySearchPreview[];
-  onTogglePin?: (city: CitySearchPreview) => void;
+  onTogglePin?: (city: CitySearchPreview) => void | Promise<void>;
   unit?: 'C' | 'F';
   externalQuery?: string;
   onQueryChange?: (text: string) => void;
@@ -40,6 +41,7 @@ export default function CitySearch({
 
   const [results, setResults] = useState<CitySearchPreview[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   const pinnedIds = useMemo(
     () => new Set(pinnedCities.map((c) => c.id)),
@@ -58,8 +60,12 @@ export default function CitySearch({
     if (text.trim().length < 2) {
       setResults([]);
       setSearching(false);
+      setSearchError(
+        text.trim().length === 1 ? 'Enter at least two characters.' : null
+      );
     } else {
       setSearching(true);
+      setSearchError(null);
     }
   };
 
@@ -72,6 +78,8 @@ export default function CitySearch({
 
     const timeout = setTimeout(async () => {
       try {
+        setSearching(true);
+        setSearchError(null);
         const geoMatches: City[] = await searchCities(trimmed);
 
         const enriched = await Promise.all(
@@ -111,11 +119,18 @@ export default function CitySearch({
           })
         );
 
-        if (!ignore) setResults(enriched);
-      } catch (err) {
         if (!ignore) {
-          console.error('CitySearch failed:', err);
+          setResults(enriched);
+          setSearchError(enriched.length === 0 ? 'No cities found.' : null);
+        }
+      } catch (error: unknown) {
+        if (!ignore) {
           setResults([]);
+          setSearchError(
+            error instanceof Error && error.name === 'AbortError'
+              ? null
+              : 'Unable to search. Please try again.'
+          );
         }
       } finally {
         if (!ignore) setSearching(false);
@@ -159,6 +174,12 @@ export default function CitySearch({
         )}
         <Ionicons name="mic-outline" size={19} color={colors.accentSun} />
       </View>
+
+      {searchError ? (
+        <Text accessibilityRole="alert" style={styles.errorText}>
+          {searchError}
+        </Text>
+      ) : null}
 
       {/* Live Search Results (Top Match + Other Locations) */}
       {query.trim().length > 0 &&
@@ -207,5 +228,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(253, 184, 19, 0.2)',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  errorText: {
+    color: '#7F1D1D',
+    fontFamily: 'PlusJakartaSans_500Medium',
+    fontSize: 13,
+    textAlign: 'center',
   },
 });

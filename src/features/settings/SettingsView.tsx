@@ -4,18 +4,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { PressurePrecip } from './PressurePrecipitation';
 import { colors } from '../../shared/theme/colors';
 import { spacing, radii, typography } from '../../shared/theme/typography';
-
-export type TempUnit = 'C' | 'F';
-export type WindUnit = 'mph' | 'km/h' | 'knots' | 'm/s';
-export type PressureUnit = 'inHg' | 'hPa' | 'mbar';
-export type PrecipUnit = 'in' | 'mm';
-
-export interface UserPreferences {
-  tempUnit: TempUnit;
-  windUnit: WindUnit;
-  pressureUnit: PressureUnit;
-  precipUnit: PrecipUnit;
-}
+import type { UserPreferences, WindUnit } from './types';
 
 interface SettingsViewProps {
   prefs: UserPreferences;

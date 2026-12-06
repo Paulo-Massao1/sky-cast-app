@@ -4,7 +4,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { colors } from '../../shared/theme/colors';
 import { radii } from '../../shared/theme/typography';
-import { PressureUnit, PrecipUnit } from './SettingsView';
+import type { PressureUnit, PrecipUnit } from './types';
 
 interface PressurePrecipProps {
   pressureUnit: PressureUnit;
