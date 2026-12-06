@@ -1,16 +1,8 @@
-/*
- * Author: Noah Stelmack
- * Date: December 5, 2026
- * Time Spent Creating: Pretty short, surprisingly
- * Description: Sign-in page that has been based off of the "Packing List" activity, if you need a reference to a simpler version.
- *              Makes use of the custom AuthContext that took way too long to make.
- */
-
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Field from "@/features/auth/Field";
-import { supabase } from "@/lib/supabase";
-import { useAuth } from "../context/AuthContext";
+import { supabase } from "@/shared/config/supabase";
+import { useAuth } from "@/shared/context/AuthContext";
 
 const SignIn = () => {
   const [email, setEmail] = useState("");
@@ -18,10 +10,7 @@ const SignIn = () => {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   
-  //This is the main guest functionality
-  //OOP-ass way of using this function because I have Java brain
-  const auth = useAuth();
-  const continueAsGuest = auth.continueAsGuest;
+  const { continueAsGuest } = useAuth();
 
   const signIn = async () => {
     setBusy(true);
