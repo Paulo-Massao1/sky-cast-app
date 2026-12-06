@@ -1,14 +1,15 @@
 import { StyleSheet, Text, View, Button } from 'react-native';
-import { supabase } from '@/lib/supabase';
 import { colors } from '@/shared/theme/colors';
+import { useAuth } from '@/shared/context/AuthContext';
 
 export default function HomeScreen() {
+  const { signOut } = useAuth();
 
   const handleSignOut = async () => {
-    const { error } = await supabase.auth.signOut();
-
-    if (error) {
-      console.log("Sign out error:", error.message);
+    try {
+      await signOut();
+    } catch (error) {
+      console.error('Unable to sign out:', error);
     }
   };
   return (
@@ -19,7 +20,7 @@ export default function HomeScreen() {
         <Text style={styles.subtitle}>
           Search for a city to see current conditions and the five-day forecast.
         </Text>
-        <Button title={"GET OUT OF HERE"} onPress={handleSignOut}></Button>
+        <Button title="Sign out" onPress={handleSignOut} />
       </View>
     </View>
   );
